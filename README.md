@@ -53,6 +53,17 @@ Then visit `http://localhost:8000/colour.html`.
 
 For an explicit software-rendering test, open `colour.html?renderer=cpu` (for example, `http://localhost:8000/colour.html?renderer=cpu`).
 
+## Practical workflows
+
+| Goal | Suggested workflow |
+| --- | --- |
+| Game art and UI palettes | Find a base HEX colour, compare RGB and OKLab matching, generate a harmony and export CSS or CSV. |
+| Accessibility inspection | Select a foreground sample, set the custom background and inspect the contrast ratio against the intended text size. |
+| Colour-space education | Switch between RGB, HSL and OKLab while retaining the same underlying lattice; isolate a channel slice to inspect its structure. |
+| Reproducible experiments | Save a session JSON alongside the sample CSV and record the renderer and resolution used. |
+
+The default session starts with a 10 × 10 × 10 RGB lattice, white selected, flat sRGB geometry and legacy RGB matching. The palette supports up to 256 unique colours; individual entries can be removed or selected again for nearest-sample search. Copy the entire palette as a comma-separated HEX list when a file export is unnecessary.
+
 ## Explore colour in three dimensions
 
 The same underlying uniform RGB samples are retained across every projection. Changing the projection changes the spatial coordinates, not the colour values.
@@ -271,6 +282,33 @@ Live WebGL shader compilation, cross-browser layout, physical touch input and br
 8. Repeat with `?renderer=cpu` and test on a narrow/mobile viewport.
 
 The browser console exposes the read-only `window.ChromaticStudio` diagnostics interface, including state snapshots, colour math helpers, nearest-sample queries and sample projection/picking helpers.
+
+### Developer diagnostics
+
+Open the browser developer console after the application has initialised:
+
+```javascript
+const studio = window.ChromaticStudio;
+console.log(studio.snapshot());
+console.log(studio.nearest("#7C3AED", "rgb"));
+console.log(studio.nearest("#7C3AED", "oklab"));
+console.log(studio.math.contrast([0, 0, 0], [1, 1, 1]));
+```
+
+The last expression should return 21 for black against white. Nearest-sample results depend on the current lattice resolution.
+
+| Diagnostic | Purpose |
+| --- | --- |
+| `snapshot()` | Inspect a copied session state, sample counts, renderer, viewport and rendered-frame count. |
+| `nearest(hex, metric)` | Return the nearest sampled HEX using RGB or OKLab. |
+| `math` | Access colour conversions, contrast, distance and ray-box intersection helpers. |
+| `projectSample(index)` | Project a valid sample index into viewport coordinates and camera depth. |
+| `pick(x, y)` | Return the visible sample index intersected by a viewport-local camera ray, or null if none. |
+| `validateSession(object)` | Validate and return a normalised copy of a version-1 session; throws on invalid input. |
+
+### Session interoperability
+
+Session files use the format identifier `chromatic-cube-session` and version `1`. They include camera orientation and centre, resolution, selected sample index, target RGB, display options, slice settings, contrast background and palette. The loader validates these values before applying the session. Keep the original JSON when experimenting with external edits; unsupported versions are rejected.
 
 ## Troubleshooting
 
